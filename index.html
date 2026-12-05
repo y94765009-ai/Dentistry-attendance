@@ -163,6 +163,24 @@ dialog::backdrop{background:rgba(17,33,67,.6)}
 .adm-sub{margin:0;color:var(--ink-soft);font-size:14px}
 .adm-day{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--ink-soft)}
 .adm-day .input{width:auto;min-width:0;padding:6px 10px;min-height:0}
+.msearch{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px}
+.msearch__t{margin:0 0 10px;font-size:17px;color:var(--ink)}
+.msearch__row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msearch__row>.input{flex:1 1 240px;min-width:0}
+.msearch__day{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink-soft)}
+.msearch__day .input{width:auto;min-width:0;min-height:44px}
+.msearch__res{margin-top:12px;display:grid;gap:12px}
+.mm{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.mm__h{padding:10px 14px;background:var(--gold-tint);font-weight:700;color:var(--ink)}
+.mm__h small{display:block;font-weight:400;color:var(--ink-soft);margin-top:2px;font-size:13px;overflow-wrap:anywhere}
+.mm__v{padding:10px 14px;font-weight:700}
+.mm__v--yes{background:var(--ok-tint);color:var(--ok)}
+.mm__v--no{background:var(--bad-tint);color:var(--bad)}
+.mm table{width:100%;border-collapse:collapse}
+.mm th,.mm td{padding:8px 12px;text-align:start;border-top:1px solid var(--line);font-size:14px}
+.mm th{background:#F7F9FC;color:var(--ink-soft);font-weight:600}
+.mm__none{color:var(--ink-soft);padding:10px 14px}
+.mm__wrap{overflow-x:auto}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--surface);border-radius:14px;padding:14px 16px;border:1px solid var(--line)}
 .stat__n{display:block;font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -464,6 +482,15 @@ body.show-admin #adminBtn{display:inline-flex}
     <button type="button" class="btn btn--quiet btn--small" id="hideAdminBtn" title="يخفي زر الإدارة من هذا الجهاز">إخفاء زر الإدارة من هذا الجهاز</button>
     <button type="button" class="btn btn--quiet btn--small" id="closeAdminBtn"><svg class="ic"><use href="#i-back"/></svg>العودة للتسجيل</button>
   </div>
+  <section class="msearch" id="memBox">
+    <h2 class="msearch__t" id="memTitle">🔎 بحث عن عضو بكل التواريخ</h2>
+    <div class="msearch__row">
+      <input class="input" type="search" id="memQ" placeholder="الاسم (عربي أو English) أو الرقم القومي" autocomplete="off">
+      <label class="msearch__day"><span id="memDayLbl">في تاريخ</span><input type="date" class="input" id="memDay"></label>
+      <button type="button" class="btn btn--quiet btn--small" id="memClear">مسح</button>
+    </div>
+    <div id="memRes" class="msearch__res"></div>
+  </section>
   <div class="stats" id="stats"></div>
   <div class="tools">
     <div class="search">
@@ -502,6 +529,33 @@ body.show-admin #adminBtn{display:inline-flex}
   </div>
 </dialog>
 
+<dialog id="camDialog" aria-labelledby="camTitle">
+  <h2 class="dlg__title" id="camTitle">التقاط صورة للتحقق</h2>
+  <p class="dlg__text" id="camText">وجّه الكاميرا الأمامية إلى وجهك والتقط الصورة. تُحفظ الصورة للتحقق من الحضور فقط وتُحذف تلقائيًا بعد ٦٠ يومًا.</p>
+  <video id="camVideo" autoplay playsinline muted style="width:100%;border-radius:14px;background:#000;transform:scaleX(-1);max-height:55vh;object-fit:cover"></video>
+  <canvas id="camCanvas" hidden></canvas>
+  <p class="err" id="camErr" hidden></p>
+  <div class="dlg__actions">
+    <button type="button" class="btn btn--primary" id="camShot">التقاط الصورة</button>
+    <button type="button" class="btn btn--quiet" id="camCancel">إلغاء</button>
+  </div>
+</dialog>
+
+<dialog id="otpDialog" aria-labelledby="otpTitle">
+  <h2 class="dlg__title" id="otpTitle">التحقق من الجهاز</h2>
+  <p class="dlg__text" id="otpText">هذا الجهاز غير مربوط بحسابك. أرسلنا كودًا من ٦ أرقام إلى بريدك.</p>
+  <div class="field">
+    <label for="otpInput">كود التحقق</label>
+    <input class="input input--ltr" type="text" id="otpInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+  </div>
+  <p class="err" id="otpErr" hidden></p>
+  <div class="dlg__actions">
+    <button type="button" class="btn btn--primary" id="otpOk">تأكيد</button>
+    <button type="button" class="btn btn--quiet" id="otpCancel">إلغاء</button>
+  </div>
+  <p class="dlg__text" style="margin:12px 0 0"><button type="button" class="btn btn--quiet" id="otpResend">إعادة إرسال الكود</button></p>
+</dialog>
+
 <dialog id="keyDialog" aria-labelledby="keyTitle">
   <form method="dialog" id="keyForm">
     <h2 class="dlg__title" id="keyTitle">دخول الإدارة</h2>
@@ -527,7 +581,8 @@ const CAMPUS_POINTS = [
   { lat: 31.4486027, lng: 31.4791828 },
   { lat: 31.4496051, lng: 31.4824477 }
 ];
-const RADIUS_M = 300;
+const RADIUS_M = 150;
+const EAST_LIMIT_LNG = 31.4830;   // حد البوابة الشرقي (يجب أن يطابق الباك إند). null لإيقافه
 const MAX_ACCURACY_M = 150;
 const LOCATION_MAX_AGE_MS = 3 * 60 * 1000;
 
@@ -550,7 +605,26 @@ function getDeviceId() {
 function newId() { try { return crypto.randomUUID(); } catch (e) { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); } }
 function deviceHint() {
   const ua = navigator.userAgent || '', os = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '?';
-  return os + ' ' + (screen.width || 0) + 'x' + (screen.height || 0);
+  return os + ' ' + (screen.width || 0) + 'x' + (screen.height || 0) + ' ' + browserName();
+}
+// اسم المتصفح تقريبي (من نص المتصفح نفسه)، للمراجعة فقط. Brave بيظهر لو متاح
+function browserName() {
+  const ua = navigator.userAgent || '';
+  let b = 'Other';
+  if (/FBAN|FBAV/.test(ua)) b = 'Facebook-app';
+  else if (/Instagram/.test(ua)) b = 'Instagram-app';
+  else if (/EdgA|EdgiOS|Edg\//.test(ua)) b = 'Edge';
+  else if (/OPR\/|Opera|OPT\//.test(ua)) b = 'Opera';
+  else if (/SamsungBrowser/.test(ua)) b = 'Samsung';
+  else if (/Firefox|FxiOS/.test(ua)) b = 'Firefox';
+  else if (/UCBrowser/.test(ua)) b = 'UC';
+  else if (/Android/.test(ua) && /; wv\)/.test(ua)) b = 'WebView';
+  else if (navigator.brave) b = 'Brave';
+  else if (/CriOS|Chrome/.test(ua)) b = 'Chrome';
+  else if (/Safari/.test(ua)) b = 'Safari';
+  let pwa = false;
+  try { pwa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; } catch (e) {}
+  return b + (pwa ? '-PWA' : '');
 }
 const CONSENT_VERSION = '1.0';
 const CONSENT_KEY = 'dnt_consent_v';
@@ -782,6 +856,8 @@ function onPosition(pos) {
   if (acc > MAX_ACCURACY_M)
     return locationFailed(() => L('دقة تحديد الموقع ضعيفة (' + toAr(Math.round(acc)) + ' م). يُرجى تفعيل GPS والمحاولة من مكان مفتوح.', 'Location accuracy is too low (' + Math.round(acc) + ' m). Please enable GPS and try again from an open area.'));
   const d = nearestDistance(lat, lng);
+  if (EAST_LIMIT_LNG && lng > EAST_LIMIT_LNG)
+    return locationFailed(() => L('أنت خارج بوابة الحرم الجامعي. يُرجى الدخول إلى الحرم ثم إعادة المحاولة.', 'You are outside the campus gate. Please enter the campus and try again.'));
   if (d > RADIUS_M)
     return locationFailed(() => L('موقعك خارج نطاق الحرم الجامعي، على بُعد حوالي ' + toAr(d) + ' م. يُرجى الاقتراب من الحرم الجامعي ثم إعادة المحاولة.', 'You are outside the campus area, about ' + d + ' m away. Please move closer to campus and try again.'));
 
@@ -845,6 +921,9 @@ function friendlyError(data) {
     NO_CONSENT: L('يلزم الموافقة على إقرار استخدام الموقع الجغرافي أولًا.', 'You must first agree to the location-use statement.'),
     BAD_EMAIL: L('البريد الإلكتروني غير صحيح. يُرجى التأكد من كتابته.', 'The email address is not valid. Please check it.'),
     DEVICE_TAKEN: L('تعذّر إتمام التسجيل من هذا الجهاز. يُرجى التسجيل من جهازك الشخصي، أو التواصل مع الإدارة.', 'Registration could not be completed from this device. Please register from your own device, or contact the administration.'),
+    DEVICE_LOCKED: L('هذا الحساب مربوط بجهاز آخر ولا يمكن تغيير الجهاز. يُرجى التسجيل من جهازك المعتاد أو التواصل مع الإدارة.', 'This account is bound to another device and the device cannot be changed. Please use your usual device or contact the administration.'),
+    DEVICE_LIMIT: L('تم تغيير الجهاز أكثر من المسموح خلال ٣٠ يومًا. يُرجى التواصل مع الإدارة.', 'The device was changed more than allowed in 30 days. Please contact the administration.'),
+    NO_PHOTO: L('يلزم التقاط صورة بالكاميرا لإتمام التسجيل. اسمح باستخدام الكاميرا ثم أعد المحاولة.', 'A live photo is required. Please allow camera access and try again.'),
     BAD_NID: L('الرقم القومي يجب أن يكون ١٤ رقمًا. يُرجى التأكد من كتابته.', 'The national ID must be 14 digits. Please check it.'),
     MISSING_NAME: L('يُرجى إدخال الاسم.', 'Please enter your name.'),
     NOT_MEMBER: L('الرقم القومي غير مسجّل ضمن أعضاء الكلية. يُرجى التواصل مع الإدارة.', 'This national ID is not registered among the college members. Please contact the administration.'),
@@ -891,6 +970,133 @@ function applyProfile() {
 }
 function syncProfileUi() { $('profileNote').hidden = !loadProfile(); }
 
+
+
+// ===================== صورة لايف بالكاميرا =====================
+const PHOTO_REQUIRED = false;
+let photoData = '', photoTime = 0, camStream = null, camResolve = null;
+function camStop() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } $('camVideo').srcObject = null; }
+function camClose(val) { camStop(); const d = $('camDialog'); if (d.open) d.close(); const r = camResolve; camResolve = null; if (r) r(val); }
+function camErr(msg) { const e = $('camErr'); e.textContent = msg || ''; e.hidden = !msg; }
+function ensurePhoto() {
+  if (photoData && Date.now() - photoTime < 180000) return Promise.resolve(photoData);
+  return new Promise(async resolve => {
+    camResolve = resolve; camErr(''); camReset();
+    $('camDialog').showModal();
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      $('camVideo').srcObject = camStream;
+    } catch (e) {
+      camErr('تعذّر تشغيل الكاميرا. اسمح باستخدام الكاميرا من إعدادات المتصفح ثم أعد المحاولة، ويجب فتح الرابط من متصفح الموبايل مباشرة.');
+    }
+  });
+}
+const LIVE_CHALLENGES = ['ابتسم ابتسامة واضحة', 'التفت لليمين قليلًا', 'التفت لليسار قليلًا', 'أغلق عينيك لحظة', 'ارفع حاجبيك'];
+const LIVE_MIN_MOTION = 2;   // أقل فرق (من 255) بين اللقطتين، لو أقل يُعتبر ثابتًا
+let camStep = 0, camFrameA = null, camChallenge = '', camTimer = null;
+function camGrab() {
+  const v = $('camVideo'), w = 320, h = Math.round(v.videoHeight * w / v.videoWidth) || 240;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(v, 0, 0, w, h);
+  return c;
+}
+function camMotion(a, b) {
+  const s = c => { const t = document.createElement('canvas'); t.width = 32; t.height = 24; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 32, 24); return x.getImageData(0, 0, 32, 24).data; };
+  const da = s(a), db = s(b); let sum = 0;
+  for (let i = 0; i < da.length; i += 4) sum += Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]);
+  return sum / (da.length / 4 * 3);
+}
+function camReset() {
+  clearInterval(camTimer); camStep = 0; camFrameA = null;
+  $('camShot').disabled = false; $('camShot').textContent = 'التقاط الصورة الأولى';
+  $('camText').textContent = 'ثبّت وجهك أمام الكاميرا الأمامية ثم التقط الصورة الأولى. بعدها سنطلب منك حركة بسيطة. تُحفظ الصورة للتحقق من الحضور فقط وتُحذف تلقائيًا بعد ٦٠ يومًا.';
+}
+function camCompose(a, b) {
+  const bar = 34, c = document.createElement('canvas'); c.width = a.width * 2; c.height = a.height + bar;
+  const x = c.getContext('2d');
+  x.fillStyle = '#112143'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(a, 0, 0); x.drawImage(b, a.width, 0);
+  x.fillStyle = '#fff'; x.font = '15px sans-serif'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.textAlign = 'right';
+  x.fillText(camChallenge, c.width - 10, a.height + bar / 2);
+  x.direction = 'ltr'; x.textAlign = 'left';
+  x.fillText(new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo' }), 10, a.height + bar / 2);
+  return c.toDataURL('image/jpeg', 0.6).replace(/^data:image\/jpeg;base64,/, '');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  $('camCancel').addEventListener('click', () => { camReset(); camClose(''); });
+  $('camDialog').addEventListener('close', () => { camReset(); camStop(); if (camResolve) { const r = camResolve; camResolve = null; r(''); } });
+  $('camShot').addEventListener('click', () => {
+    const v = $('camVideo');
+    if (!v.videoWidth) return camErr('الكاميرا لم تعمل بعد. انتظر لحظة ثم أعد المحاولة.');
+    camErr('');
+    if (camStep === 0) {
+      camFrameA = camGrab(); camStep = 1;
+      camChallenge = LIVE_CHALLENGES[Math.floor(Math.random() * LIVE_CHALLENGES.length)];
+      $('camText').textContent = 'الآن: ' + camChallenge + '. سيتم التقاط الصورة الثانية تلقائيًا.';
+      let n = 3; $('camShot').disabled = true; $('camShot').textContent = 'تبدأ بعد ' + n + '…';
+      camTimer = setInterval(() => {
+        n--;
+        if (n > 0) { $('camShot').textContent = 'تبدأ بعد ' + n + '…'; return; }
+        clearInterval(camTimer);
+        const fb = camGrab();
+        if (camMotion(camFrameA, fb) < LIVE_MIN_MOTION) { camReset(); return camErr('لم نلاحظ أي حركة بين الصورتين. أعد المحاولة وقم بالحركة المطلوبة.'); }
+        photoData = camCompose(camFrameA, fb); photoTime = Date.now();
+        camReset(); camClose(photoData);
+      }, 1000);
+    }
+  });
+});
+
+// ===================== التحقق من الجهاز بكود على الإيميل =====================
+const OTP_MSG = {
+  OTP_BAD: 'الكود غير صحيح. تأكد منه وأعد المحاولة.', OTP_EXPIRED: 'انتهت صلاحية الكود. اضغط «إعادة إرسال الكود».',
+  OTP_LOCKED: 'محاولات خاطئة كثيرة. اطلب كودًا جديدًا.', OTP_WAIT: 'انتظر دقيقة قبل طلب كود جديد.',
+  MAIL_FAIL: 'تعذّر إرسال الكود. حاول بعد قليل أو تواصل مع الإدارة.', TOO_MANY: 'طلبات كثيرة. حاول بعد ساعة.',
+  DEVICE_LIMIT: 'تم تغيير الجهاز أكثر من المسموح خلال ٣٠ يومًا. تواصل مع الإدارة.', BAD_EMAIL: 'البريد الإلكتروني غير صحيح.',
+  NOT_MEMBER: 'الرقم القومي غير مسجّل.', MEMBER_INACTIVE: 'هذا الحساب موقوف.'
+};
+async function otpCall(action, extra) {
+  const fd = new URLSearchParams();
+  fd.append('action', action); fd.append('nationalId', $('nationalId').value.trim()); fd.append('email', $('memberEmail').value.trim());
+  fd.append('deviceId', getDeviceId()); fd.append('deviceHint', deviceHint());
+  Object.keys(extra || {}).forEach(k => fd.append(k, extra[k]));
+  const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fd });
+  return res.json();
+}
+function otpShowErr(msg) { const e = $('otpErr'); e.textContent = msg || ''; e.hidden = !msg; }
+async function otpSend() {
+  otpShowErr(''); $('otpResend').disabled = true;
+  try {
+    const d = await otpCall('sendOtp');
+    if (d.result === 'success') $('otpText').textContent = 'أرسلنا كودًا من ٦ أرقام إلى بريدك ' + (d.maskedEmail || '') + '. اكتبه هنا لربط هذا الجهاز بحسابك.';
+    else otpShowErr(OTP_MSG[d.code] || d.message || 'تعذّر إرسال الكود.');
+  } catch (e) { otpShowErr('تعذّر الاتصال بالخادم.'); }
+  setTimeout(() => { $('otpResend').disabled = false; }, 30000);
+}
+function openOtp() {
+  $('otpInput').value = ''; otpShowErr('');
+  const dlg = $('otpDialog'); if (!dlg.open) dlg.showModal();
+  otpSend();
+}
+async function otpConfirm() {
+  const code = $('otpInput').value.trim();
+  if (!/^[0-9\u0660-\u0669]{6}$/.test(code)) return otpShowErr('اكتب الكود المكوّن من ٦ أرقام.');
+  $('otpOk').disabled = true; otpShowErr('');
+  try {
+    const d = await otpCall('verifyOtp', { code: code });
+    if (d.result === 'success') { $('otpDialog').close(); submitForm({ preventDefault() {} }); }
+    else otpShowErr(OTP_MSG[d.code] || d.message || 'تعذّر التحقق.');
+  } catch (e) { otpShowErr('تعذّر الاتصال بالخادم.'); }
+  $('otpOk').disabled = false;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  $('otpOk').addEventListener('click', otpConfirm);
+  $('otpResend').addEventListener('click', otpSend);
+  $('otpCancel').addEventListener('click', () => $('otpDialog').close());
+  $('otpInput').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); otpConfirm(); } });
+});
+
 // ===================== إرسال التسجيل =====================
 async function submitForm(e) {
   e.preventDefault();
@@ -916,6 +1122,7 @@ async function submitForm(e) {
   }
 
   const programs = $('deptSelect').value;
+  if (PHOTO_REQUIRED && !(await ensurePhoto())) { showAlert(() => L('يلزم التقاط صورة بالكاميرا لإتمام التسجيل.', 'A live photo is required to complete registration.')); return; }
   const now = new Date(), action = currentActionType;
   submitting = true;
   setSubmitEnabled(false);
@@ -926,6 +1133,7 @@ async function submitForm(e) {
   fd.append('name', name); fd.append('nationalId', nationalId); fd.append('email', email);
   fd.append('program', programs); fd.append('actionType', action); fd.append('consent', 'true');
   fd.append('deviceId', getDeviceId()); fd.append('deviceHint', deviceHint());
+  if (PHOTO_REQUIRED) fd.append('photo', photoData);
   fd.append('dateStr', now.toLocaleDateString('ar-EG'));
   fd.append('timeStr', now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }));
   fd.append('location', $('locationField').value);
@@ -936,7 +1144,9 @@ async function submitForm(e) {
   try {
     const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fd });
     const data = await res.json();
+    if (data.code !== 'OTP_REQUIRED') { photoData = ''; photoTime = 0; }
     if (data.result === 'success') { saveProfile(name, nationalId, email, programs); showReceipt(action, name, now, data.distance); }
+    else if (data.code === 'OTP_REQUIRED') { openOtp(); }
     else { showAlert(() => friendlyError(data)); $('errorAlert').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   } catch (err) {
     showAlert(() => L('تعذّر الاتصال بالخادم. يُرجى التأكد من الإنترنت قبل إعادة المحاولة، وقد يكون التسجيل قد تم بالفعل — يمكن التأكد من الإدارة.', 'Could not reach the server. Please check your internet before retrying. The registration may already have gone through — you can confirm with the administration.'));
@@ -966,8 +1176,10 @@ const adm = { all: [], raw: [], day: '', showNid: false, query: '', onlyFlagged:
 function admRowDay(r) {
   if (r.timestamp) return cairoDay(new Date(r.timestamp));
   const t = String(r.dateStr || '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0);
-  const m = t.match(/(\d{1,2})\D+(\d{1,2})\D+(\d{4})/);
-  return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
+  const m = t.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  const m2 = t.match(/(\d{1,2})\D+(\d{1,2})\D+(\d{4})/);
+  return m2 ? m2[3] + '-' + ('0' + m2[2]).slice(-2) + '-' + ('0' + m2[1]).slice(-2) : '';
 }
 function admApplyDay() {
   const today = cairoDay(new Date());
@@ -1002,7 +1214,7 @@ function openAdmin() {
 }
 function closeAdmin() {
   setKey('');
-  adm.all = []; adm.raw = []; adm.day = ''; adm.query = ''; adm.showNid = false; adm.onlyFlagged = false;        // بيانات الأعضاء تُمسح عند الخروج من الإدارة
+  adm.all = []; adm.raw = []; adm.day = ''; adm.query = ''; $('memQ').value = ''; $('memDay').value = ''; $('memRes').innerHTML = ''; adm.showNid = false; adm.onlyFlagged = false;        // بيانات الأعضاء تُمسح عند الخروج من الإدارة
   $('attendanceTableBody').innerHTML = ''; $('stats').innerHTML = ''; $('searchBox').value = '';
   showView('home');
 }
@@ -1027,6 +1239,7 @@ function fetchAdminData(key, firstOpen) {
       if (DASHBOARD_URL) $('dashBtn').hidden = false;
       adm.raw = data;
       admApplyDay();
+      admMemRender();
       renderAdmin();
     })
     .catch(() => {
@@ -1034,6 +1247,100 @@ function fetchAdminData(key, firstOpen) {
       $('attendanceTableBody').innerHTML = '<tr><td colspan="9" class="empty">' + L('حدث خطأ أثناء جلب البيانات.', 'An error occurred while loading data.') + '</td></tr>';
     });
 }
+
+// ===== بحث عن عضو بكل التواريخ (الاسم عربي أو إنجليزي) =====
+function admNorm(s) {
+  return String(s == null ? '' : s).toLowerCase()
+    .replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0)
+    .replace(/[^a-z0-9؀-ۿ\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+// يجمع كل صيغ اسم العضو (حسب الرقم القومي) من كل التسجيلات: لو سجّل مرة بالعربي ومرة بالإنجليزي، البحث بأي واحد يطلعه
+function admMemIndex() {
+  const by = {};
+  adm.raw.forEach(r => {
+    const id = String(r.nationalId || '');
+    if (!id) return;
+    const m = by[id] || (by[id] = { id: id, names: [], norm: [], email: '', program: '', rows: [] });
+    const nm = String(r.name || '').replace(/\s+/g, ' ').trim();
+    if (nm && m.names.indexOf(nm) === -1) { m.names.push(nm); m.norm.push(admNorm(nm)); }
+    m.email = r.email || m.email; m.program = r.program || m.program;
+    m.rows.push(r);
+  });
+  Object.keys(by).forEach(id => {                       // البريد يعطي صيغة إنجليزية (rawanarafat555 ← rawanarafat)
+    const em = String(by[id].email || '').split('@')[0].toLowerCase().replace(/[^a-z]/g, '');
+    if (em.length > 3) by[id].norm.push(em);
+  });
+  return by;
+}
+function admMemMatch(m, q) {
+  const digits = q.replace(/\D/g, '');
+  if (digits.length >= 4 && digits.length === q.replace(/\s/g, '').length) return m.id.indexOf(digits) !== -1;
+  const toks = admNorm(q).split(' ').filter(Boolean);
+  return !!toks.length && m.norm.some(a => toks.every(t => a.indexOf(t) !== -1));
+}
+function admMemDays(m) {
+  const d = {};
+  m.rows.slice().reverse().forEach(r => {              // من الأقدم للأحدث
+    const day = admRowDay(r); if (!day) return;
+    const x = d[day] || (d[day] = { day: day, names: [], inT: '', hasIn: false, outT: '', hasOut: false, auto: false });
+    const nm = String(r.name || '').replace(/\s+/g, ' ').trim();
+    if (nm && x.names.indexOf(nm) === -1) x.names.push(nm);
+    const t = String(r.actionType || 'حضور');
+    if (t === 'حضور') { if (!x.hasIn) { x.inT = r.timeStr; x.hasIn = true; } }
+    else if (t.indexOf('انصراف') === 0) { if (t.indexOf('تلقائي') !== -1) x.auto = true; else { x.outT = r.timeStr; x.hasOut = true; } }
+  });
+  return d;
+}
+function admDayLabel(day) {
+  const p = day.split('-');
+  const wd = new Intl.DateTimeFormat(LANG === 'en' ? 'en-US' : 'ar-EG', { timeZone: 'UTC', weekday: 'long' }).format(new Date(day + 'T12:00:00Z'));
+  return { d: toAr(p[2] + '/' + p[1] + '/' + p[0]), w: wd };
+}
+function admMemRender() {
+  const box = $('memRes'); if (!box) return;
+  $('memTitle').textContent = L('🔎 بحث عن عضو بكل التواريخ', '🔎 Find a member across all dates');
+  $('memQ').placeholder = L('الاسم (عربي أو English) أو الرقم القومي', 'Name (Arabic or English) or national ID');
+  $('memDayLbl').textContent = L('في تاريخ', 'On date');
+  $('memClear').textContent = L('مسح', 'Clear');
+  $('memDay').max = cairoDay(new Date());
+  const q = $('memQ').value.trim(), day = $('memDay').value;
+  if (!q) { box.innerHTML = ''; return; }
+  if (!adm.raw.length) { box.innerHTML = '<div class="mm__none">' + L('جارٍ تحميل البيانات…', 'Loading data…') + '</div>'; return; }
+  const idx = admMemIndex();
+  const found = Object.keys(idx).map(k => idx[k]).filter(m => admMemMatch(m, q)).slice(0, 15);
+  if (!found.length) { box.innerHTML = '<div class="mm__none">' + L('لا يوجد عضو مطابق. جرّبي جزءًا آخر من الاسم أو الرقم القومي.', 'No matching member. Try another part of the name or the national ID.') + '</div>'; return; }
+  const none = '<span class="muted">' + L('لم يُسجَّل', 'Not recorded') + '</span>';
+  const cell = (has, t) => has ? '<span class="badge badge--in">' + esc(tm(t)) + '</span>' : none;
+  box.innerHTML = found.map(m => {
+    const days = admMemDays(m), keys = Object.keys(days).sort().reverse();
+    const attended = keys.filter(k => days[k].hasIn).length;
+    const head = '<div class="mm__h">' + m.names.map(esc).join(' <span class="muted">/</span> ') +
+      '<small>' + esc(progTxt(m.program)) + ' · ' + esc(adm.showNid ? m.id : maskNid(m.id)) + ' · ' + esc(m.email) + '</small>' +
+      '<small>' + L('أيام الحضور المسجّلة: ', 'Recorded attendance days: ') + toAr(attended) + '</small></div>';
+    let body;
+    if (day) {
+      const x = days[day], lb = admDayLabel(day);
+      const verdict = x && x.hasIn
+        ? '<div class="mm__v mm__v--yes">✅ ' + L('حضر يوم ', 'Attended on ') + esc(lb.w + ' ' + lb.d) + '</div>'
+        : '<div class="mm__v mm__v--no">❌ ' + L('لم يسجّل حضورًا يوم ', 'No check-in on ') + esc(lb.w + ' ' + lb.d) + (x && (x.hasOut || x.auto) ? L(' (يوجد انصراف فقط)', ' (check-out only)') : '') + '</div>';
+      body = verdict + (x ? '<div class="mm__wrap"><table><thead><tr><th>' + L('الاسم المسجّل', 'Registered name') + '</th><th>' + L('الحضور', 'Check-in') + '</th><th>' + L('الانصراف', 'Check-out') + '</th></tr></thead><tbody><tr><td>' +
+        x.names.map(esc).join(' / ') + '</td><td>' + cell(x.hasIn, x.inT) + '</td><td>' + (x.hasOut ? cell(true, x.outT) : x.auto ? '<span class="badge badge--out">' + L('تلقائي', 'Auto') + '</span>' : none) + '</td></tr></tbody></table></div>' : '');
+    } else if (!keys.length) {
+      body = '<div class="mm__none">' + L('لا توجد تسجيلات.', 'No records.') + '</div>';
+    } else {
+      body = '<div class="mm__wrap"><table><thead><tr><th>' + L('التاريخ', 'Date') + '</th><th>' + L('اليوم', 'Day') + '</th><th>' + L('الاسم المسجّل', 'Registered name') + '</th><th>' + L('الحضور', 'Check-in') + '</th><th>' + L('الانصراف', 'Check-out') + '</th></tr></thead><tbody>' +
+        keys.slice(0, 60).map(k => { const x = days[k], lb = admDayLabel(k);
+          return '<tr><td>' + esc(lb.d) + '</td><td>' + esc(lb.w) + '</td><td>' + x.names.map(esc).join(' / ') + '</td><td>' + cell(x.hasIn, x.inT) + '</td><td>' +
+            (x.hasOut ? cell(true, x.outT) : x.auto ? '<span class="badge badge--out">' + L('تلقائي', 'Auto') + '</span>' : none) + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' + (keys.length > 60 ? '<div class="mm__none">' + L('تم عرض آخر ٦٠ يومًا. اختاري تاريخًا لتحديد يوم بعينه.', 'Showing the latest 60 days. Pick a date for a specific day.') + '</div>' : '');
+    }
+    return '<div class="mm">' + head + body + '</div>';
+  }).join('');
+}
+['memQ', 'memDay'].forEach(id => $(id).addEventListener('input', admMemRender));
+$('memDay').addEventListener('change', admMemRender);
+$('memClear').addEventListener('click', () => { $('memQ').value = ''; $('memDay').value = ''; admMemRender(); $('memQ').focus(); });
 
 // تجميع عمليات اليوم: صف واحد لكل عضو (حضوره وانصرافه في نفس الصف)
 function groupMembers(rows) {
@@ -1384,7 +1691,7 @@ function applyLang(persist) {
   if (pfErrRe && !$('pfErr').hidden) $('pfErr').textContent = pfErrRe();
   if (!$('pfGo').disabled) $('pfGoText').textContent = L('عرض ملفي', 'View my profile');
   if (pf.data) { renderInfo(pf.data); renderProfile(); }
-  if (adm.raw.length || !$('adminView').hidden) { admApplyDay(); renderAdmin(); }
+  if (adm.raw.length || !$('adminView').hidden) { admApplyDay(); renderAdmin(); admMemRender(); }
 }
 
 $('langBtn').addEventListener('click', () => { LANG = LANG === 'en' ? 'ar' : 'en'; applyLang(true); });
